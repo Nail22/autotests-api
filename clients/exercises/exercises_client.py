@@ -1,70 +1,23 @@
 from clients.api_client import APIClient
 from httpx import Response
-from typing import TypedDict
-
+from clients.exercises.exercises_schema import GetExercisesQuerySchema, CreateExerciseRequestSchema, \
+    UpdateExercisesSchema, GetExerciseResponseSchema, GetExercisesResponseSchema
 from clients.private_http_builder import get_privet_http_client, AuthenticationUserSchema
-
-class Exercise(TypedDict):
-    """
-    Описание структуры задания
-    """
-    id: str
-    title: str
-    courseId: str
-    maxScore: int
-    minScore: int
-    orderIndex: int
-    description: str
-    estimatedTime: str
-
-class GetExercisesResponseDict(TypedDict):
-    exercises:list[Exercise]
-
-class GetExerciseResponseDict(TypedDict):
-    exercise: Exercise
-
-class GetExercisesQueryDict(TypedDict):
-    """
-    Описание структуры запроса на получение списка заданий.
-    """
-    courseId: str
-
-class CreateExerciseRequestDict(TypedDict):
-    """
-    Описание структуры запроса на создание задания
-    """
-    title: str
-    courseId: str
-    maxScore: int
-    minScore: int
-    orderIndex: int
-    description: str
-    estimatedTime: str
-
-class UpdateExercisesDict(TypedDict):
-    """
-    Описание структуры запроса на обновление задания
-    """
-    title: str | None
-    maxScore: int | None
-    minScore: int | None
-    orderIndex: int | None
-    description: str | None
-    estimatedTime: str | None
 
 
 class ExercisesClient(APIClient):
     """
     Клиент для работы с /api/v1/exercises
     """
-    def get_exercises_api(self, query: GetExercisesQueryDict) -> Response:
+
+    def get_exercises_api(self, query: GetExercisesQuerySchema) -> Response:
         """
         Метод для получения списка заданий
 
         :param query: Словарь с courseId.
         :return: Ответ от сервера в виде объекта httpx.Response
         """
-        return self.get("/api/v1/exercises", params=query)
+        return self.get("/api/v1/exercises", params=query.model_dump(by_alias=True))
 
     def get_exercise_api(self, exercise_id: str) -> Response:
         """
@@ -75,16 +28,16 @@ class ExercisesClient(APIClient):
         """
         return self.get(f"/api/v1/exercises/{exercise_id}")
 
-    def create_exercise_api(self, request: CreateExerciseRequestDict) -> Response:
+    def create_exercise_api(self, request: CreateExerciseRequestSchema) -> Response:
         """
         Метод для создания задания
 
         :param request: Словарь с title, courseId, maxScore, minScore, orderIndex, description и estimatedTime
         :return: Ответ от сервера в виде объекта httpx.Response
         """
-        return self.post("/api/v1/exercises", json=request)
+        return self.post("/api/v1/exercises", json=request.model_dump(by_alias=True))
 
-    def update_exercise_api(self, exercise_id: str, request: UpdateExercisesDict) -> Response:
+    def update_exercise_api(self, exercise_id: str, request: UpdateExercisesSchema) -> Response:
         """
         Метод для обновления задания
 
@@ -92,9 +45,9 @@ class ExercisesClient(APIClient):
         :param request: Словарь с title, maxScore, minScore, orderIndex, description и estimatedTime
         :return: Ответ от сервера в виде объекта httpx.Response
         """
-        return self.patch(f"/api/v1/exercises/{exercise_id}", json=request)
+        return self.patch(f"/api/v1/exercises/{exercise_id}", json=request.model_dump(by_alias=True))
 
-    def get_exercises(self, query: GetExercisesQueryDict) -> GetExercisesResponseDict:
+    def get_exercises(self, query: GetExercisesQuerySchema) -> GetExercisesResponseSchema:
         """
         Метод для получения всех заданий
 
@@ -102,8 +55,9 @@ class ExercisesClient(APIClient):
         :return: Ответ от сервера в виде списка заданий в json формате
         """
         response = self.get_exercises_api(query)
-        return response.json()
-    def get_exercise(self, exercise_id: str) -> GetExerciseResponseDict:
+        return GetExercisesResponseSchema.model_validate_json(response.text)
+
+    def get_exercise(self, exercise_id: str) -> GetExerciseResponseSchema:
         """
         Метод для получения задания
 
@@ -111,16 +65,18 @@ class ExercisesClient(APIClient):
         :return: Ответ от сервера в виде задания в json формате
         """
         response = self.get_exercise_api(exercise_id)
-        return response.json()
-    def create_exercise(self, request: CreateExerciseRequestDict) -> GetExerciseResponseDict:
+        return GetExerciseResponseSchema.model_validate_json(response.text)
+
+    def create_exercise(self, request: CreateExerciseRequestSchema) -> GetExerciseResponseSchema:
         """
         Метод для создания задания
         :param request: Словарь с title, courseId, maxScore, minScore, orderIndex, description и estimatedTime
         :return: Ответ от сервера в виде задания в json формате
         """
         response = self.create_exercise_api(request)
-        return response.json()
-    def update_exercise(self, exercise_id: str, request: UpdateExercisesDict) -> GetExerciseResponseDict:
+        return GetExerciseResponseSchema.model_validate_json(response.text)
+
+    def update_exercise(self, exercise_id: str, request: UpdateExercisesSchema) -> GetExerciseResponseSchema:
         """
         Метод для обновления задания
 
@@ -129,7 +85,7 @@ class ExercisesClient(APIClient):
         :return: Ответ от сервера в виде задания в json формате
         """
         response = self.update_exercise_api(exercise_id, request)
-        return response.json()
+        return GetExerciseResponseSchema.model_validate_json(response.text)
 
     def delete_exercise_api(self, exercise_id: str) -> Response:
         """
@@ -139,6 +95,7 @@ class ExercisesClient(APIClient):
         :return: Ответ от сервера в виде объекта httpx.Response
         """
         return self.delete(f"/api/v1/exercises/{exercise_id}")
+
 
 def get_exercises_client(user: AuthenticationUserSchema) -> ExercisesClient:
     """

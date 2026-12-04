@@ -1,5 +1,7 @@
-from clients.courses.corses_client import get_courses_client, CreateCourseRequestDict
-from clients.exercises.exercises_client import get_exercises_client, GetExercisesQueryDict, CreateExerciseRequestDict
+from clients.courses.courses_client import get_courses_client
+from clients.courses.courses_schema import CreateCourseRequestSchema
+from clients.exercises.exercises_client import get_exercises_client
+from clients.exercises.exercises_schema import CreateExerciseRequestSchema, GetExercisesQuerySchema
 from clients.files.files_client import get_files_client
 from clients.files.files_schema import CreateFileRequestSchema
 from clients.private_http_builder import AuthenticationUserSchema
@@ -33,7 +35,7 @@ create_file_request = CreateFileRequestSchema(
 create_file_response = files_client.create_file(create_file_request)
 print('Create file data:', create_file_response)
 
-create_course_request = CreateCourseRequestDict(
+create_course_request = CreateCourseRequestSchema(
     title="Python",
     maxScore=100,
     minScore=10,
@@ -46,9 +48,9 @@ create_course_response = courses_client.create_course(create_course_request)
 print("Create course data:", create_course_response)
 
 exercises_client = get_exercises_client(authentication_user)
-create_exercises_request = CreateExerciseRequestDict(
+create_exercises_request = CreateExerciseRequestSchema(
     title="Python",
-    courseId=create_course_response["course"]["id"],
+    courseId=create_course_response.course.id,
     maxScore=5,
     minScore=1,
     description="Python API course",
@@ -57,8 +59,8 @@ create_exercises_request = CreateExerciseRequestDict(
 )
 create_exercise_response = exercises_client.create_exercise(create_exercises_request)
 print('Create exercise data:', create_exercise_response)
-get_exercises_courseId = GetExercisesQueryDict(
-    courseId=create_exercise_response["exercise"]["courseId"]
+get_exercises_courseId = GetExercisesQuerySchema(
+    courseId=create_exercise_response.exercise.course_id
 )
 get_exercises_response = exercises_client.get_exercises(get_exercises_courseId)
 print('Get exercises data:', get_exercises_response)
